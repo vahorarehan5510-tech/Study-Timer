@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Study Timer</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font for crisp, geometric sans-serif digits -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Pure black background and clean font defaults */
+        html, body {
+            background-color: #000000;
+            color: #FFFFFF;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Massive responsive timer digits that fill the screen width without wrapping or jitter */
+        .timer-digits {
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum" 1;
+            font-size: clamp(3rem, 16.8vw, 24rem);
+            line-height: 1;
+            letter-spacing: -0.02em;
+            font-weight: 400;
+            color: #FFFFFF;
+            white-space: nowrap;
+        }
+
+        /* Slightly adjust colon vertical alignment for optical balance */
+        .timer-colon {
+            display: inline-block;
+            transform: translateY(-0.06em);
+            margin: 0 -0.02em;
+        }
+
+        /* Smooth transitions for auto-hiding UI */
+        .ui-chrome {
+            transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1), transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .ui-hidden .ui-chrome {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .ui-hidden .ui-top {
+            transform: translateY(-10px);
+        }
+
+        .ui-hidden .ui-bottom {
+            transform: translateY(10px);
+        }
+
+        .ui-hidden {
+            cursor: none;
+        }
+
+        /* Subtle pulse animation when countdown finishes / alarm rings */
+        @keyframes finishPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        .alarm-ringing {
+            animation: finishPulse 0.7s ease-in-out infinite;
+        }
+
+        /* Custom number input styling without browser spinners */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-black text-white flex flex-col items-center justify-between h-screen w-screen relative overflow-hidden">
+
+    <!-- Top Mode Switcher -->
+    <header class="ui-chrome ui-top w-full flex items-center justify-center pt-5 sm:pt-7 px-4 z-20">
+        <div class="inline-flex items-center bg-zinc-900/80 backdrop-blur-md border border-zinc-800/80 rounded-full p-1 shadow-lg">
+            <button id="btnModeStopwatch" type="button"
+                class="px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 bg-zinc-800 text-white shadow-sm">
+                Stopwatch
+            </button>
+            <button id="btnModeCountdown" type="button"
+                class="px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 text-zinc-400 hover:text-zinc-200">
+                Countdown
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Full-Width Timer Display -->
+    <main class="flex-1 w-full flex flex-col items-center justify-center px-2 sm:px-4 z-10 relative">
+        <div id="timerDisplay" class="timer-digits text-center select-none cursor-pointer" title="Tap to reveal controls">
+            <span id="hours">00</span><span class="timer-colon">:</span><span id="minutes">00</span><span class="timer-colon">:</span><span id="seconds">00</span>
+        </div>
+
+        <!-- Prominent Stop Alarm Button (Visible only while alarm is ringing) -->
+        <button id="btnStopAlarm" type="button"
+            class="hidden mt-8 sm:mt-10 flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-red-600 hover:bg-red-500 active:scale-95 text-white font-semibold text-base sm:text-lg shadow-2xl shadow-red-600/40 border border-red-400/50 transition-all animate-bounce">
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                <path d="M6 6h12v12H6z"/>
+            </svg>
+            <span>Stop Alarm</span>
+        </button>
+    </main>
+
+    <!-- Bottom Minimal Control Bar -->
+    <footer class="ui-chrome ui-bottom w-full flex flex-col items-center pb-6 sm:pb-8 px-4 z-20 gap-3">
+        <!-- Quick Countdown Presets (Only visible in Countdown mode when not running) -->
+        <div id="countdownPresets" class="hidden flex-wrap items-center justify-center gap-2 mb-1">
+            <button type="button" data-seconds="10" class="preset-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800/80 transition-colors">
+                10s
+            </button>
+            <button type="button" data-seconds="1500" class="preset-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800/80 transition-colors">
+                25m
+            </button>
+            <button type="button" data-seconds="2700" class="preset-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800/80 transition-colors">
+                45m
+            </button>
+            <button type="button" data-seconds="3600" class="preset-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800/80 transition-colors">
+                1h
+            </button>
+            <button type="button" data-seconds="7200" class="preset-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800/80 transition-colors">
+                2h
+            </button>
+            <button id="btnOpenCustomTime" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-zinc-900/80 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 transition-colors flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+                </svg>
+                Custom
+            </button>
+        </div>
+
+        <!-- Main Action Buttons -->
+        <div class="inline-flex items-center gap-2 sm:gap-3 bg-zinc-900/75 backdrop-blur-md border border-zinc-800/80 rounded-full p-1.5 sm:p-2 shadow-2xl">
+            <!-- Start / Pause Button -->
+            <button id="btnStartPause" type="button"
+                class="flex items-center justify-center gap-2 px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-white text-black hover:bg-zinc-200 active:scale-95 font-medium text-sm transition-all min-w-[110px]"
+                aria-label="Start or Pause timer">
+                <svg id="iconPlay" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
+                <svg id="iconPause" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24">
+                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                </svg>
+                <span id="labelStartPause">Start</span>
+            </button>
+
+            <!-- Reset Button -->
+            <button id="btnReset" type="button"
+                class="flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-3 rounded-full bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-200 active:scale-95 text-sm font-medium transition-all"
+                aria-label="Reset timer" title="Reset (R)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span class="hidden sm:inline">Reset</span>
+            </button>
+
+            <!-- Sound Toggle Button -->
+            <button id="btnSound" type="button"
+                class="flex items-center justify-center p-2.5 sm:p-3 rounded-full bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-200 active:scale-95 transition-all"
+                aria-label="Toggle Sound" title="Sound On/Off">
+                <svg id="iconSoundOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                </svg>
+                <svg id="iconSoundOff" class="w-4 h-4 hidden text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+                </svg>
+            </button>
+
+            <!-- Fullscreen Toggle Button -->
+            <button id="btnFullscreen" type="button"
+                class="flex items-center justify-center p-2.5 sm:p-3 rounded-full bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-200 active:scale-95 transition-all"
+                aria-label="Toggle Fullscreen" title="Fullscreen (F)">
+                <svg id="iconEnterFS" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+                <svg id="iconExitFS" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Subtle keyboard shortcut hint on desktop -->
+        <p class="hidden sm:block text-[11px] text-zinc-600 tracking-wide">
+            Space to Start/Pause &bull; R to Reset &bull; F for Fullscreen
+        </p>
+    </footer>
+
+    <!-- Custom Countdown Time Modal -->
+    <div id="customTimeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-6 w-full max-w-xs shadow-2xl">
+            <h2 class="text-base font-medium text-white text-center mb-5">Set Countdown Time</h2>
+            <div class="grid grid-cols-3 gap-3 mb-6">
+                <div class="flex flex-col items-center">
+                    <label for="inputHours" class="text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Hours</label>
+                    <input id="inputHours" type="number" min="0" max="99" value="0"
+                        class="w-full text-center text-2xl font-medium bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-white focus:outline-none focus:border-zinc-500">
+                </div>
+                <div class="flex flex-col items-center">
+                    <label for="inputMinutes" class="text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Minutes</label>
+                    <input id="inputMinutes" type="number" min="0" max="59" value="25"
+                        class="w-full text-center text-2xl font-medium bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-white focus:outline-none focus:border-zinc-500">
+                </div>
+                <div class="flex flex-col items-center">
+                    <label for="inputSeconds" class="text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Seconds</label>
+                    <input id="inputSeconds" type="number" min="0" max="59" value="0"
+                        class="w-full text-center text-2xl font-medium bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-white focus:outline-none focus:border-zinc-500">
+                </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+                <button id="btnCancelCustom" type="button"
+                    class="flex-1 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium transition-colors">
+                    Cancel
+                </button>
+                <button id="btnSaveCustom" type="button"
+                    class="flex-1 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black text-sm font-medium transition-colors">
+                    Set Timer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Non-intrusive Toast Notification -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-opacity duration-300 bg-zinc-900/90 border border-zinc-700/80 text-white text-xs sm:text-sm px-4 py-2 rounded-full shadow-lg">
+        Session Complete
+    </div>
+
+    <script>
+        /**
+         * Minimalist Study Timer Application
+         * Features: Stopwatch, Countdown with presets/custom time, Auto-hiding UI,
+         * Fullscreen API, Screen Wake Lock API, loud 3-2-1 spoken countdown,
+         * and repeating Web Audio digital completion alarm.
+         */
+
+        // --- State Variables ---
+        let mode = 'stopwatch'; // 'stopwatch' | 'countdown'
+        let isRunning = false;
+
+        // Stopwatch state (in milliseconds)
+        let elapsedMs = 0;
+
+        // Countdown state (in milliseconds)
+        let countdownInitialMs = 25 * 60 * 1000; // Default 25 minutes
+        let countdownRemainingMs = countdownInitialMs;
+
+        // High-precision timing references
+        let lastTickTime = 0;
+        let animationFrameId = null;
+
+        // Auto-hide UI timer
+        let hideUiTimeout = null;
+        const AUTO_HIDE_DELAY_MS = 3000;
+
+        // Toast timer
+        let toastTimeout = null;
+
+        // Wake Lock reference
+        let wakeLockSentinel = null;
+
+        // Audio & Alarm state
+        let soundEnabled = true;
+        let audioCtx = null;
+        let isAlarmRinging = false;
+        let alarmIntervalId = null;
+        let lastSpokenSecond = null;
+
+        // --- DOM Elements ---
+        const bodyEl = document.body;
+        const hoursEl = document.getElementById('hours');
+        const minutesEl = document.getElementById('minutes');
+        const secondsEl = document.getElementById('seconds');
+        const timerDisplayEl = document.getElementById('timerDisplay');
+        const btnStopAlarm = document.getElementById('btnStopAlarm');
+
+        const btnModeStopwatch = document.getElementById('btnModeStopwatch');
+        const btnModeCountdown = document.getElementById('btnModeCountdown');
+        const countdownPresetsEl = document.getElementById('countdownPresets');
+        const presetBtns = document.querySelectorAll('.preset-btn');
+
+        const btnStartPause = document.getElementById('btnStartPause');
+        const iconPlay = document.getElementById('iconPlay');
+        const iconPause = document.getElementById('iconPause');
+        const labelStartPause = document.getElementById('labelStartPause');
+        const btnReset = document.getElementById('btnReset');
+        const btnSound = document.getElementById('btnSound');
+        const iconSoundOn = document.getElementById('iconSoundOn');
+        const iconSoundOff = document.getElementById('iconSoundOff');
+        const btnFullscreen = document.getElementById('btnFullscreen');
+        const iconEnterFS = document.getElementById('iconEnterFS');
+        const iconExitFS = document.getElementById('iconExitFS');
+
+        // Custom Time Modal Elements
+        const customTimeModal = document.getElementById('customTimeModal');
+        const btnOpenCustomTime = document.getElementById('btnOpenCustomTime');
+        const btnCancelCustom = document.getElementById('btnCancelCustom');
+        const btnSaveCustom = document.getElementById('btnSaveCustom');
+        const inputHours = document.getElementById('inputHours');
+        const inputMinutes = document.getElementById('inputMinutes');
+        const inputSeconds = document.getElementById('inputSeconds');
+        const toastEl = document.getElementById('toast');
+
+        // --- Formatting & Rendering ---
+        function pad2(num) {
+            return String(Math.floor(Math.max(0, num))).padStart(2, '0');
+        }
+
+        function renderTime(ms) {
+            const totalSeconds = Math.floor(Math.max(0, ms) / 1000);
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+
+            hoursEl.textContent = pad2(hrs);
+            minutesEl.textContent = pad2(mins);
+            secondsEl.textContent = pad2(secs);
+
+            // Keep browser tab title updated while running
+            if (isRunning) {
+                document.title = `${pad2(hrs)}:${pad2(mins)}:${pad2(secs)} - Study Timer`;
+            } else {
+                document.title = 'Study Timer';
+            }
+        }
+
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.remove('opacity-0');
+            toastEl.classList.add('opacity-100');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.remove('opacity-100');
+                toastEl.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        // --- Audio & Alarm Engine ---
+        /**
+         * Unlocks Web Audio API and SpeechSynthesis on a user gesture
+         * so mobile and desktop browsers allow loud playback without blocking.
+         */
+        function unlockAudio() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    if (!audioCtx) {
+                        audioCtx = new AudioCtx();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    // Play a silent 1-sample buffer to fully unlock iOS/Safari audio
+                    const buffer = audioCtx.createBuffer(1, 1, 22050);
+                    const source = audioCtx.createBufferSource();
+                    source.buffer = buffer;
+                    source.connect(audioCtx.destination);
+                    source.start(0);
+                }
+
+                if ('speechSynthesis' in window) {
+                    const primer = new SpeechSynthesisUtterance('');
+                    primer.volume = 0;
+                    window.speechSynthesis.speak(primer);
+                }
+            } catch (err) {
+                console.warn('Audio unlock error:', err);
+            }
+        }
+
+        /**
+         * Plays a crisp, punchy countdown tick/beep for the last 3 seconds.
+         */
+        function playCountdownBeep(isFinal = false) {
+            if (!soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(isFinal ? 1046.5 : 880, now);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.6, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } catch (err) {
+                console.warn('Countdown beep failed:', err);
+            }
+        }
+
+        /**
+         * Loudly speaks '3', '2', or '1' using SpeechSynthesis paired with a punchy beep.
+         */
+        function speakCountdownNumber(num) {
+            if (!soundEnabled) return;
+            playCountdownBeep(num === 1);
+
+            if ('speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(String(num));
+                    utterance.volume = 1.0;
+                    utterance.rate = 1.05;
+                    utterance.pitch = 1.0;
+                    window.speechSynthesis.speak(utterance);
+                } catch (err) {
+                    console.warn('SpeechSynthesis failed:', err);
+                }
+            }
+        }
+
+        /**
+         * Plays one repeating burst of a loud classic digital study alarm (4 rapid beeps).
+         */
+        function playAlarmBurst() {
+            if (!soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                const beepCount = 4;
+                const beepDuration = 0.09;
+                const beepGap = 0.07;
+
+                for (let i = 0; i < beepCount; i++) {
+                    const startTime = now + i * (beepDuration + beepGap);
+
+                    const osc1 = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc1.type = 'square';
+                    osc1.frequency.setValueAtTime(1760, startTime); // A6
+
+                    osc2.type = 'sawtooth';
+                    osc2.frequency.setValueAtTime(2217.46, startTime); // C#7
+
+                    gain.gain.setValueAtTime(0.001, startTime);
+                    gain.gain.linearRampToValueAtTime(0.45, startTime + 0.01);
+                    gain.gain.setValueAtTime(0.45, startTime + beepDuration - 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + beepDuration);
+
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc1.start(startTime);
+                    osc2.start(startTime);
+                    osc1.stop(startTime + beepDuration + 0.02);
+                    osc2.stop(startTime + beepDuration + 0.02);
+                }
+            } catch (err) {
+                console.warn('Alarm sound failed:', err);
+            }
+        }
+
+        /**
+         * Starts the repeating completion alarm and shows the Stop Alarm button.
+         */
+        function startAlarm() {
+            isAlarmRinging = true;
+            btnStopAlarm.classList.remove('hidden');
+            timerDisplayEl.classList.add('alarm-ringing');
+            showUI();
+
+            playAlarmBurst();
+            clearInterval(alarmIntervalId);
+            alarmIntervalId = setInterval(() => {
+                if (isAlarmRinging) {
+                    playAlarmBurst();
+                }
+            }, 1100);
+        }
+
+        /**
+         * Stops the repeating completion alarm and resets visual alarm highlights.
+         */
+        function stopAlarm() {
+            if (!isAlarmRinging) return;
+            isAlarmRinging = false;
+            clearInterval(alarmIntervalId);
+            alarmIntervalId = null;
+            btnStopAlarm.classList.add('hidden');
+            timerDisplayEl.classList.remove('alarm-ringing');
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            iconSoundOn.classList.toggle('hidden', !soundEnabled);
+            iconSoundOff.classList.toggle('hidden', soundEnabled);
+            showToast(soundEnabled ? 'Sound On' : 'Sound Muted');
+            if (!soundEnabled && isAlarmRinging) {
+                stopAlarm();
+            }
+        }
+
+        // --- Screen Wake Lock API ---
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                } catch (err) {
+                    console.warn('Wake Lock request failed:', err);
+                }
+            }
+        }
+
+        async function releaseWakeLock() {
+            if (wakeLockSentinel) {
+                try {
+                    await wakeLockSentinel.release();
+                } catch (err) {
+                    console.warn('Wake Lock release failed:', err);
+                }
+                wakeLockSentinel = null;
+            }
+        }
+
+        // Re-acquire wake lock if returning to tab while timer is running
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && isRunning) {
+                requestWakeLock();
+            }
+        });
+
+        // --- Auto-Hide UI Controls ---
+        function showUI() {
+            bodyEl.classList.remove('ui-hidden');
+            clearTimeout(hideUiTimeout);
+
+            if (isRunning && !isAlarmRinging && customTimeModal.classList.contains('hidden')) {
+                hideUiTimeout = setTimeout(() => {
+                    if (isRunning && !isAlarmRinging && customTimeModal.classList.contains('hidden')) {
+                        bodyEl.classList.add('ui-hidden');
+                    }
+                }, AUTO_HIDE_DELAY_MS);
+            }
+        }
+
+        function updateControlsUI() {
+            if (isRunning) {
+                iconPlay.classList.add('hidden');
+                iconPause.classList.remove('hidden');
+                labelStartPause.textContent = 'Pause';
+            } else {
+                iconPlay.classList.remove('hidden');
+                iconPause.classList.add('hidden');
+                labelStartPause.textContent = 'Start';
+            }
+
+            // Show countdown presets only in countdown mode when paused
+            if (mode === 'countdown' && !isRunning) {
+                countdownPresetsEl.classList.remove('hidden');
+                countdownPresetsEl.classList.add('flex');
+            } else {
+                countdownPresetsEl.classList.add('hidden');
+                countdownPresetsEl.classList.remove('flex');
+            }
+        }
+
+        // --- Core Timer Loop ---
+        function updateLoop(now) {
+            if (!isRunning) return;
+
+            const delta = now - lastTickTime;
+            lastTickTime = now;
+
+            if (mode === 'stopwatch') {
+                elapsedMs += delta;
+                renderTime(elapsedMs);
+            } else {
+                countdownRemainingMs -= delta;
+                if (countdownRemainingMs <= 0) {
+                    countdownRemainingMs = 0;
+                    renderTime(0);
+                    handleCountdownFinished();
+                    return;
+                }
+                // Add 999ms ceiling so 00:00:01 displays for a full second before hitting 00:00:00
+                const displaySecs = Math.floor((countdownRemainingMs + 999) / 1000);
+                if (displaySecs <= 3 && displaySecs >= 1 && displaySecs !== lastSpokenSecond) {
+                    lastSpokenSecond = displaySecs;
+                    speakCountdownNumber(displaySecs);
+                }
+                renderTime(countdownRemainingMs + 999);
+            }
+
+            animationFrameId = requestAnimationFrame(updateLoop);
+        }
+
+        function handleCountdownFinished() {
+            pauseTimer();
+            showToast('Study session complete!');
+            startAlarm();
+        }
+
+        function startTimer() {
+            stopAlarm();
+            unlockAudio();
+            if (isRunning) return;
+
+            // If countdown is at 0, reset to initial value before starting
+            if (mode === 'countdown' && countdownRemainingMs <= 0) {
+                if (countdownInitialMs <= 0) {
+                    openCustomTimeModal();
+                    return;
+                }
+                countdownRemainingMs = countdownInitialMs;
+            }
+
+            lastSpokenSecond = null;
+            isRunning = true;
+            lastTickTime = performance.now();
+            updateControlsUI();
+            requestWakeLock();
+            showUI();
+            animationFrameId = requestAnimationFrame(updateLoop);
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            updateControlsUI();
+            releaseWakeLock();
+            showUI();
+            document.title = 'Study Timer';
+        }
+
+        function toggleStartPause() {
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function resetTimer() {
+            stopAlarm();
+            pauseTimer();
+            lastSpokenSecond = null;
+            if (mode === 'stopwatch') {
+                elapsedMs = 0;
+                renderTime(0);
+            } else {
+                countdownRemainingMs = countdownInitialMs;
+                renderTime(countdownRemainingMs);
+            }
+        }
+
+        function setMode(newMode) {
+            if (mode === newMode) return;
+            stopAlarm();
+            pauseTimer();
+            lastSpokenSecond = null;
+            mode = newMode;
+
+            if (mode === 'stopwatch') {
+                btnModeStopwatch.className = 'px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 bg-zinc-800 text-white shadow-sm';
+                btnModeCountdown.className = 'px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 text-zinc-400 hover:text-zinc-200';
+                renderTime(elapsedMs);
+            } else {
+                btnModeCountdown.className = 'px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 bg-zinc-800 text-white shadow-sm';
+                btnModeStopwatch.className = 'px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 text-zinc-400 hover:text-zinc-200';
+                renderTime(countdownRemainingMs);
+            }
+            updateControlsUI();
+        }
+
+        // --- Custom Time Modal Logic ---
+        function openCustomTimeModal() {
+            const totalSecs = Math.floor(countdownInitialMs / 1000);
+            inputHours.value = Math.floor(totalSecs / 3600);
+            inputMinutes.value = Math.floor((totalSecs % 3600) / 60);
+            inputSeconds.value = totalSecs % 60;
+            customTimeModal.classList.remove('hidden');
+            showUI();
+            inputMinutes.focus();
+            inputMinutes.select();
+        }
+
+        function closeCustomTimeModal() {
+            customTimeModal.classList.add('hidden');
+            showUI();
+        }
+
+        function saveCustomTime() {
+            const h = Math.max(0, Math.min(99, parseInt(inputHours.value, 10) || 0));
+            const m = Math.max(0, Math.min(59, parseInt(inputMinutes.value, 10) || 0));
+            const s = Math.max(0, Math.min(59, parseInt(inputSeconds.value, 10) || 0));
+
+            const totalMs = ((h * 3600) + (m * 60) + s) * 1000;
+            if (totalMs <= 0) {
+                showToast('Please enter a time greater than 0');
+                return;
+            }
+
+            stopAlarm();
+            pauseTimer();
+            lastSpokenSecond = null;
+            countdownInitialMs = totalMs;
+            countdownRemainingMs = totalMs;
+            renderTime(countdownRemainingMs);
+            closeCustomTimeModal();
+        }
+
+        // --- Fullscreen API ---
+        function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    const elem = document.documentElement;
+                    if (elem.requestFullscreen) {
+                        elem.requestFullscreen();
+                    } else if (elem.webkitRequestFullscreen) {
+                        elem.webkitRequestFullscreen();
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    }
+                }
+            } catch (err) {
+                console.warn('Fullscreen toggle failed:', err);
+            }
+        }
+
+        function updateFullscreenIcons() {
+            const isFS = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            iconEnterFS.classList.toggle('hidden', isFS);
+            iconExitFS.classList.toggle('hidden', !isFS);
+        }
+
+        document.addEventListener('fullscreenchange', updateFullscreenIcons);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenIcons);
+
+        // --- Event Listeners ---
+        btnModeStopwatch.addEventListener('click', () => setMode('stopwatch'));
+        btnModeCountdown.addEventListener('click', () => setMode('countdown'));
+        btnStartPause.addEventListener('click', toggleStartPause);
+        btnReset.addEventListener('click', resetTimer);
+        btnSound.addEventListener('click', toggleSound);
+        btnStopAlarm.addEventListener('click', stopAlarm);
+        btnFullscreen.addEventListener('click', toggleFullscreen);
+
+        presetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const secs = parseInt(btn.getAttribute('data-seconds'), 10);
+                stopAlarm();
+                pauseTimer();
+                lastSpokenSecond = null;
+                countdownInitialMs = secs * 1000;
+                countdownRemainingMs = countdownInitialMs;
+                renderTime(countdownRemainingMs);
+            });
+        });
+
+        btnOpenCustomTime.addEventListener('click', openCustomTimeModal);
+        btnCancelCustom.addEventListener('click', closeCustomTimeModal);
+        btnSaveCustom.addEventListener('click', saveCustomTime);
+
+        // Close modal if clicking the dark backdrop
+        customTimeModal.addEventListener('click', (e) => {
+            if (e.target === customTimeModal) {
+                closeCustomTimeModal();
+            }
+        });
+
+        // Reveal auto-hidden UI on mouse move, click, or touch
+        ['mousemove', 'mousedown', 'touchstart', 'click'].forEach(evt => {
+            window.addEventListener(evt, showUI, { passive: true });
+        });
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (!customTimeModal.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeCustomTimeModal();
+                if (e.key === 'Enter') saveCustomTime();
+                return;
+            }
+
+            showUI();
+
+            if (isAlarmRinging && (e.code === 'Space' || e.key === 'Escape')) {
+                e.preventDefault();
+                stopAlarm();
+                return;
+            }
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                toggleStartPause();
+            } else if (e.key === 'r' || e.key === 'R') {
+                e.preventDefault();
+                resetTimer();
+            } else if (e.key === 'f' || e.key === 'F') {
+                e.preventDefault();
+                toggleFullscreen();
+            }
+        });
+
+        // Initialize display on load
+        window.onload = function () {
+            renderTime(0);
+            updateControlsUI();
+        };
+    </script>
+</body>
+</html>
