@@ -58,6 +58,13 @@
             padding-right: max(1rem, env(safe-area-inset-right));
         }
 
+        .safe-home {
+            padding-top: max(1.1rem, calc(env(safe-area-inset-top) + 0.75rem));
+            padding-bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+            padding-left: max(1rem, env(safe-area-inset-left));
+            padding-right: max(1rem, env(safe-area-inset-right));
+        }
+
         /* Bold, massive responsive timer digits (Portrait & Desktop) */
         .timer-digits {
             font-variant-numeric: tabular-nums;
@@ -68,6 +75,11 @@
             font-weight: 700;
             color: #FFFFFF;
             white-space: nowrap;
+        }
+
+        .tabular-nums-strict {
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum" 1;
         }
 
         /* Hide desktop keyboard hint on touch devices */
@@ -166,6 +178,18 @@
             scrollbar-width: none;
         }
 
+        /* Subtle dark scrollbar for history list */
+        .history-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .history-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .history-scroll::-webkit-scrollbar-thumb {
+            background: rgba(147, 51, 234, 0.35);
+            border-radius: 9999px;
+        }
+
         /* Smooth transitions for auto-hiding UI */
         .ui-chrome {
             transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1), transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
@@ -212,141 +236,258 @@
 <body class="bg-black text-white w-full relative overflow-hidden">
 
     <!-- Main Full-Viewport App Wrapper -->
-    <div id="app" class="flex flex-col items-center justify-between w-full overflow-hidden">
+    <div id="app" class="w-full overflow-hidden">
 
-        <!-- Top Mode Switcher -->
-        <header class="ui-chrome ui-top safe-header shrink-0 w-full flex items-center justify-center z-20">
-            <div class="inline-flex items-center bg-zinc-900/80 backdrop-blur-md border border-zinc-800/80 rounded-full p-1 shadow-lg">
-                <button id="btnModeStopwatch" type="button"
-                    class="mode-btn min-h-[44px] px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 bg-zinc-800 text-white shadow-sm active:scale-95">
+        <!-- ==================== HOME PAGE VIEW ==================== -->
+        <section id="homeView" class="safe-home flex flex-col w-full h-full max-w-lg mx-auto overflow-hidden">
+
+            <!-- Top Section: Total Study Hours Card -->
+            <div class="shrink-0 bg-zinc-950/90 border border-purple-500/35 rounded-2xl p-4 sm:p-5 shadow-lg shadow-purple-950/25 mb-3.5">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-medium uppercase tracking-wider text-purple-300/90 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Total Hours
+                    </span>
+                    <span id="totalDecimalHours" class="text-xs font-semibold text-purple-300 bg-purple-950/80 border border-purple-700/40 px-2.5 py-0.5 rounded-full tabular-nums-strict">
+                        0.0 hrs
+                    </span>
+                </div>
+                <div id="totalStudyDisplay" class="tabular-nums-strict text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    00h 00m 00s
+                </div>
+            </div>
+
+            <!-- Middle Section: Two Side-by-Side Purple Boxes (Stopwatch & Countdown) -->
+            <div class="shrink-0 grid grid-cols-2 gap-3.5 mb-4">
+                <!-- Left Box: Stopwatch -->
+                <button id="btnOpenStopwatch" type="button"
+                    class="group flex flex-col items-start justify-between text-left p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 active:scale-[0.98] border border-purple-400/35 shadow-xl shadow-purple-900/30 transition-all min-h-[118px] sm:min-h-[132px]">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 2h6"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-base sm:text-lg font-bold text-white leading-tight">Stopwatch</div>
+                        <div class="text-xs text-purple-100/85 mt-0.5">Count up freely</div>
+                    </div>
+                </button>
+
+                <!-- Right Box: Countdown -->
+                <button id="btnOpenCountdown" type="button"
+                    class="group flex flex-col items-start justify-between text-left p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-violet-600 to-purple-700 hover:from-violet-500 hover:to-purple-600 active:scale-[0.98] border border-purple-400/35 shadow-xl shadow-purple-900/30 transition-all min-h-[118px] sm:min-h-[132px]">
+                    <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 2h12M6 22h12M8 2v4l4 4 4-4V2M8 22v-4l4-4 4 4v4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-base sm:text-lg font-bold text-white leading-tight">Countdown</div>
+                        <div class="text-xs text-purple-100/85 mt-0.5">Set focus timer</div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Bottom Section: Study History -->
+            <div class="flex-1 min-h-0 flex flex-col bg-zinc-950/90 border border-zinc-800/90 rounded-2xl p-4 overflow-hidden">
+                <!-- Normal History Header -->
+                <div id="historyNormalHeader" class="shrink-0 flex items-center justify-between pb-3 mb-2 border-b border-zinc-800/80">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-sm font-semibold text-white tracking-wide">History</h2>
+                        <span id="historyCountBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-purple-950/80 text-purple-300 border border-purple-800/40 tabular-nums-strict">
+                            0
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="historyHoldHint" class="hidden text-[11px] text-zinc-500">Hold to select</span>
+                        <button id="btnClearHistory" type="button"
+                            class="hidden text-xs font-medium px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/80 active:scale-95 transition-all">
+                            Clear All
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selection Action Bar (Shown when long-press selection mode is active) -->
+                <div id="historySelectionHeader" class="hidden shrink-0 items-center justify-between gap-2 pb-3 mb-2 border-b border-purple-700/40">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <button id="btnCancelSelection" type="button"
+                            class="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/80 active:scale-95 transition-all"
+                            aria-label="Cancel selection" title="Cancel">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                        <span id="selectedCountLabel" class="text-xs sm:text-sm font-semibold text-purple-200 tabular-nums-strict truncate">
+                            1 Selected
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="btnSelectAllHistory" type="button"
+                            class="text-xs font-medium px-3 py-1.5 rounded-full bg-purple-950/80 hover:bg-purple-900/90 text-purple-200 border border-purple-700/50 active:scale-95 transition-all">
+                            Select All
+                        </button>
+                        <button id="btnDeleteSelected" type="button"
+                            class="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-red-600 hover:bg-red-500 text-white border border-red-400/50 shadow-md shadow-red-600/30 active:scale-95 transition-all flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                            <span>Delete</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scrollable History List -->
+                <div id="historyList" class="history-scroll flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== FULL-SCREEN TIMER VIEW ==================== -->
+        <section id="timerView" class="hidden flex-col items-center justify-between w-full h-full overflow-hidden">
+
+            <!-- Top Bar: Back to Home + Current Mode Pill -->
+            <header class="ui-chrome ui-top safe-header shrink-0 w-full flex items-center justify-between max-w-4xl mx-auto z-20">
+                <button id="btnBackHome" type="button"
+                    class="mode-btn min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-purple-950/75 hover:bg-purple-900/85 text-purple-100 border border-purple-700/50 active:scale-95 transition-all shadow-lg">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <span>Home</span>
+                </button>
+
+                <div id="activeModeBadge"
+                    class="mode-btn min-h-[38px] inline-flex items-center px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-zinc-900/85 text-purple-300 border border-purple-700/40 shadow-md">
                     Stopwatch
-                </button>
-                <button id="btnModeCountdown" type="button"
-                    class="mode-btn min-h-[44px] px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 text-zinc-400 hover:text-zinc-200 active:scale-95">
-                    Countdown
-                </button>
-            </div>
-        </header>
+                </div>
 
-        <!-- Main Full-Width Bold Timer Display -->
-        <main class="flex-1 min-h-0 w-full flex flex-col items-center justify-center px-2 sm:px-4 z-30 relative">
-            <div id="timerDisplay" class="timer-digits font-bold text-center select-none cursor-pointer" title="Tap to reveal controls or stop alarm">
-                <span id="hours">00</span><span class="timer-colon">:</span><span id="minutes">00</span><span class="timer-colon">:</span><span id="seconds">00</span>
-            </div>
+                <!-- Spacer to keep mode badge optically centered -->
+                <div class="w-[76px] sm:w-[88px]" aria-hidden="true"></div>
+            </header>
 
-            <!-- Prominent Stop Alarm Button (Visible only while alarm is ringing) -->
-            <button id="btnStopAlarm" type="button"
-                class="landscape-stop-btn hidden mt-6 sm:mt-8 min-h-[52px] flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-red-600 hover:bg-red-500 active:scale-95 text-white font-semibold text-base sm:text-lg shadow-2xl shadow-red-600/40 border border-red-400/50 transition-all animate-bounce z-30">
-                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                    <path d="M6 6h12v12H6z"/>
-                </svg>
-                <span>Stop Alarm</span>
-            </button>
-        </main>
+            <!-- Main Full-Width Bold Timer Display -->
+            <main class="flex-1 min-h-0 w-full flex flex-col items-center justify-center px-2 sm:px-4 z-30 relative">
+                <div id="timerDisplay" class="timer-digits font-bold text-center select-none cursor-pointer" title="Tap to reveal controls or stop alarm">
+                    <span id="hours">00</span><span class="timer-colon">:</span><span id="minutes">00</span><span class="timer-colon">:</span><span id="seconds">00</span>
+                </div>
 
-        <!-- Bottom Minimal Control Bar -->
-        <footer class="ui-chrome ui-bottom safe-footer shrink-0 w-full flex flex-col items-center z-20 gap-2.5 sm:gap-3">
-            <!-- Quick Countdown Presets (Single horizontal row, hidden while running or ringing) -->
-            <div id="countdownPresets" class="preset-strip hidden flex-nowrap items-center justify-start sm:justify-center gap-2 max-w-full overflow-x-auto no-scrollbar px-3 py-0.5">
-                <button type="button" data-seconds="10" class="preset-btn shrink-0 min-h-[44px] min-w-[48px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-zinc-900/85 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800/80 transition-all">
-                    10s
-                </button>
-                <button type="button" data-seconds="1500" class="preset-btn shrink-0 min-h-[44px] min-w-[52px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-zinc-900/85 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800/80 transition-all">
-                    25m
-                </button>
-                <button type="button" data-seconds="2700" class="preset-btn shrink-0 min-h-[44px] min-w-[52px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-zinc-900/85 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800/80 transition-all">
-                    45m
-                </button>
-                <button type="button" data-seconds="3600" class="preset-btn shrink-0 min-h-[44px] min-w-[48px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-zinc-900/85 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800/80 transition-all">
-                    1h
-                </button>
-                <button type="button" data-seconds="7200" class="preset-btn shrink-0 min-h-[44px] min-w-[48px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-zinc-900/85 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800/80 transition-all">
-                    2h
-                </button>
-                <button id="btnOpenCustomTime" type="button" class="custom-time-btn shrink-0 min-h-[44px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-zinc-900/85 hover:bg-zinc-800 active:scale-95 text-zinc-200 border border-zinc-700/80 transition-all flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+                <!-- Prominent Stop Alarm Button (Strictly Red as requested) -->
+                <button id="btnStopAlarm" type="button"
+                    class="landscape-stop-btn hidden mt-6 sm:mt-8 min-h-[52px] flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-red-600 hover:bg-red-500 active:scale-95 text-white font-semibold text-base sm:text-lg shadow-2xl shadow-red-600/40 border border-red-400/50 transition-all animate-bounce z-30">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                        <path d="M6 6h12v12H6z"/>
                     </svg>
-                    Custom
+                    <span>Stop Alarm</span>
                 </button>
-            </div>
+            </main>
 
-            <!-- Main Action Buttons (Thumb-friendly touch targets) -->
-            <div class="action-bar inline-flex items-center gap-2 sm:gap-3 bg-zinc-900/75 backdrop-blur-md border border-zinc-800/80 rounded-full p-1.5 sm:p-2 shadow-2xl">
-                <!-- Start / Pause Button -->
-                <button id="btnStartPause" type="button"
-                    class="action-btn min-h-[44px] flex items-center justify-center gap-2 px-6 sm:px-7 py-2.5 rounded-full bg-white text-black hover:bg-zinc-200 active:scale-95 font-medium text-sm transition-all min-w-[112px]"
-                    aria-label="Start or Pause timer">
-                    <svg id="iconPlay" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                        <path d="M8 5v14l11-7z"/>
-                    </svg>
-                    <svg id="iconPause" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24">
-                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-                    </svg>
-                    <span id="labelStartPause">Start</span>
-                </button>
+            <!-- Bottom Purple Control Bar -->
+            <footer class="ui-chrome ui-bottom safe-footer shrink-0 w-full flex flex-col items-center z-20 gap-2.5 sm:gap-3">
+                <!-- Quick Countdown Presets (Purple pills, hidden while running or ringing) -->
+                <div id="countdownPresets" class="preset-strip hidden flex-nowrap items-center justify-start sm:justify-center gap-2 max-w-full overflow-x-auto no-scrollbar px-3 py-0.5">
+                    <button type="button" data-seconds="10" class="preset-btn shrink-0 min-h-[44px] min-w-[48px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-purple-950/75 hover:bg-purple-900/85 active:scale-95 text-purple-100 border border-purple-700/50 transition-all">
+                        10s
+                    </button>
+                    <button type="button" data-seconds="1500" class="preset-btn shrink-0 min-h-[44px] min-w-[52px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-purple-950/75 hover:bg-purple-900/85 active:scale-95 text-purple-100 border border-purple-700/50 transition-all">
+                        25m
+                    </button>
+                    <button type="button" data-seconds="2700" class="preset-btn shrink-0 min-h-[44px] min-w-[52px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-purple-950/75 hover:bg-purple-900/85 active:scale-95 text-purple-100 border border-purple-700/50 transition-all">
+                        45m
+                    </button>
+                    <button type="button" data-seconds="3600" class="preset-btn shrink-0 min-h-[44px] min-w-[48px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-purple-950/75 hover:bg-purple-900/85 active:scale-95 text-purple-100 border border-purple-700/50 transition-all">
+                        1h
+                    </button>
+                    <button type="button" data-seconds="7200" class="preset-btn shrink-0 min-h-[44px] min-w-[48px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-purple-950/75 hover:bg-purple-900/85 active:scale-95 text-purple-100 border border-purple-700/50 transition-all">
+                        2h
+                    </button>
+                    <button id="btnOpenCustomTime" type="button" class="custom-time-btn shrink-0 min-h-[44px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-purple-950/75 hover:bg-purple-900/85 active:scale-95 text-purple-100 border border-purple-600/60 transition-all flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-purple-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+                        </svg>
+                        Custom
+                    </button>
+                </div>
 
-                <!-- Reset Button -->
-                <button id="btnReset" type="button"
-                    class="action-btn action-btn-icon min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 sm:px-5 py-2.5 rounded-full bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-200 active:scale-95 text-sm font-medium transition-all"
-                    aria-label="Reset timer" title="Reset (R)">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                    </svg>
-                    <span class="hidden sm:inline">Reset</span>
-                </button>
+                <!-- Main Purple Action Buttons (Thumb-friendly touch targets) -->
+                <div class="action-bar inline-flex items-center gap-2 sm:gap-3 bg-purple-950/45 backdrop-blur-md border border-purple-700/45 rounded-full p-1.5 sm:p-2 shadow-2xl shadow-purple-950/40">
+                    <!-- Start / Pause Button (Vibrant Purple) -->
+                    <button id="btnStartPause" type="button"
+                        class="action-btn min-h-[44px] flex items-center justify-center gap-2 px-6 sm:px-7 py-2.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white active:scale-95 font-semibold text-sm shadow-lg shadow-purple-600/35 transition-all min-w-[112px]"
+                        aria-label="Start or Pause timer">
+                        <svg id="iconPlay" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <svg id="iconPause" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24">
+                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                        </svg>
+                        <span id="labelStartPause">Start</span>
+                    </button>
 
-                <!-- Sound Toggle Button -->
-                <button id="btnSound" type="button"
-                    class="action-btn action-btn-icon min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-full bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-200 active:scale-95 transition-all"
-                    aria-label="Toggle Sound" title="Sound On/Off">
-                    <svg id="iconSoundOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
-                    </svg>
-                    <svg id="iconSoundOff" class="w-4 h-4 hidden text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
-                    </svg>
-                </button>
+                    <!-- Reset Button (Purple-tinted) -->
+                    <button id="btnReset" type="button"
+                        class="action-btn action-btn-icon min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 sm:px-5 py-2.5 rounded-full bg-purple-900/65 hover:bg-purple-800/80 text-purple-100 border border-purple-700/40 active:scale-95 text-sm font-medium transition-all"
+                        aria-label="Reset timer" title="Reset (R)">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span class="hidden sm:inline">Reset</span>
+                    </button>
 
-                <!-- Fullscreen Toggle Button -->
-                <button id="btnFullscreen" type="button"
-                    class="action-btn action-btn-icon min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-full bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-200 active:scale-95 transition-all"
-                    aria-label="Toggle Fullscreen" title="Fullscreen (F)">
-                    <svg id="iconEnterFS" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
-                    </svg>
-                    <svg id="iconExitFS" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"/>
-                    </svg>
-                </button>
-            </div>
+                    <!-- Sound Toggle Button (Purple-tinted) -->
+                    <button id="btnSound" type="button"
+                        class="action-btn action-btn-icon min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-full bg-purple-900/65 hover:bg-purple-800/80 text-purple-100 border border-purple-700/40 active:scale-95 transition-all"
+                        aria-label="Toggle Sound" title="Sound On/Off">
+                        <svg id="iconSoundOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                        </svg>
+                        <svg id="iconSoundOff" class="w-4 h-4 hidden text-purple-300/45" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+                        </svg>
+                    </button>
 
-            <!-- Subtle keyboard shortcut hint on desktop -->
-            <p class="keyboard-hint hidden sm:block text-[11px] text-zinc-600 tracking-wide">
-                Space to Start/Pause &bull; R to Reset &bull; F for Fullscreen
-            </p>
-        </footer>
+                    <!-- Fullscreen Toggle Button (Purple-tinted) -->
+                    <button id="btnFullscreen" type="button"
+                        class="action-btn action-btn-icon min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-full bg-purple-900/65 hover:bg-purple-800/80 text-purple-100 border border-purple-700/40 active:scale-95 transition-all"
+                        aria-label="Toggle Fullscreen" title="Fullscreen (F)">
+                        <svg id="iconEnterFS" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                        </svg>
+                        <svg id="iconExitFS" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Subtle keyboard shortcut hint on desktop -->
+                <p class="keyboard-hint hidden sm:block text-[11px] text-zinc-600 tracking-wide">
+                    Space to Start/Pause &bull; R to Reset &bull; F for Fullscreen
+                </p>
+            </footer>
+        </section>
     </div>
 
     <!-- Mobile-Friendly Custom Countdown Time Modal -->
     <div id="customTimeModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-6 w-full max-w-xs shadow-2xl">
+        <div class="bg-zinc-950 border border-purple-700/50 rounded-2xl p-6 w-full max-w-xs shadow-2xl">
             <h2 class="text-base font-medium text-white text-center mb-5">Set Countdown Time</h2>
             <div class="grid grid-cols-3 gap-3 mb-6">
                 <div class="flex flex-col items-center">
                     <label for="inputHours" class="text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Hours</label>
                     <input id="inputHours" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" value="0"
-                        class="w-full min-h-[52px] text-center text-2xl font-medium bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-white focus:outline-none focus:border-zinc-500">
+                        class="w-full min-h-[52px] text-center text-2xl font-medium bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-white focus:outline-none focus:border-purple-500">
                 </div>
                 <div class="flex flex-col items-center">
                     <label for="inputMinutes" class="text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Minutes</label>
                     <input id="inputMinutes" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="59" value="25"
-                        class="w-full min-h-[52px] text-center text-2xl font-medium bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-white focus:outline-none focus:border-zinc-500">
+                        class="w-full min-h-[52px] text-center text-2xl font-medium bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-white focus:outline-none focus:border-purple-500">
                 </div>
                 <div class="flex flex-col items-center">
                     <label for="inputSeconds" class="text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Seconds</label>
                     <input id="inputSeconds" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="59" value="0"
-                        class="w-full min-h-[52px] text-center text-2xl font-medium bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-white focus:outline-none focus:border-zinc-500">
+                        class="w-full min-h-[52px] text-center text-2xl font-medium bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 text-white focus:outline-none focus:border-purple-500">
                 </div>
             </div>
             <div class="flex items-center gap-3">
@@ -355,7 +496,7 @@
                     Cancel
                 </button>
                 <button id="btnSaveCustom" type="button"
-                    class="flex-1 min-h-[48px] py-3 rounded-xl bg-white hover:bg-zinc-200 active:scale-95 text-black text-sm font-medium transition-all">
+                    class="flex-1 min-h-[48px] py-3 rounded-xl bg-purple-600 hover:bg-purple-500 active:scale-95 text-white text-sm font-semibold transition-all">
                     Set Timer
                 </button>
             </div>
@@ -363,19 +504,24 @@
     </div>
 
     <!-- Non-intrusive Toast Notification -->
-    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-opacity duration-300 bg-zinc-900/95 border border-zinc-700/80 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-opacity duration-300 bg-zinc-900/95 border border-purple-500/50 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
         Session Complete
     </div>
 
     <script>
         /**
-         * Minimalist Study Timer Application (Audited, Error-Free & Bold Display)
-         * Features: Stopwatch, Countdown with presets/custom time, Auto-hiding UI,
-         * Fullscreen API with iOS graceful fallback, Screen Wake Lock API,
-         * loud 3-2-1 spoken countdown, and repeating Web Audio digital completion alarm.
+         * Minimalist Study Timer Application (Home Dashboard + Full-Screen Purple Timer)
+         * Features: Home page with Total Hours, Stopwatch & Countdown purple cards,
+         * persistent Study History, bold 00:00:00 timer display, auto-hiding purple controls,
+         * loud 3-2-1 spoken countdown, red Stop Alarm button, Wake Lock, and Fullscreen.
          */
 
+        // --- Persistent Storage Keys ---
+        const STORAGE_TOTAL_MS_KEY = 'studyTimer_totalStudyMs_v1';
+        const STORAGE_HISTORY_KEY = 'studyTimer_history_v1';
+
         // --- State Variables ---
+        let currentView = 'home'; // 'home' | 'timer'
         let mode = 'stopwatch'; // 'stopwatch' | 'countdown'
         let isRunning = false;
 
@@ -385,6 +531,25 @@
         // Countdown state (in milliseconds)
         let countdownInitialMs = 25 * 60 * 1000; // Default 25 minutes
         let countdownRemainingMs = countdownInitialMs;
+
+        // Tracks how much unrecorded study time is currently in the active timer
+        let unrecordedStudyMs = 0;
+
+        // Persistent Total Hours & History
+        let totalStudyMs = 0;
+        let studyHistory = [];
+        let clearConfirmArmed = false;
+        let clearConfirmTimeout = null;
+
+        // Long-press History Selection State
+        let isSelectionMode = false;
+        const selectedHistoryIds = new Set();
+        let longPressTimer = null;
+        let longPressStartX = 0;
+        let longPressStartY = 0;
+        let longPressTriggered = false;
+        const LONG_PRESS_DURATION_MS = 450;
+        const LONG_PRESS_MOVE_THRESHOLD_PX = 10;
 
         // High-precision timing references
         let lastTickTime = 0;
@@ -410,14 +575,34 @@
 
         // --- DOM Elements ---
         const bodyEl = document.body;
+        const homeViewEl = document.getElementById('homeView');
+        const timerViewEl = document.getElementById('timerView');
+
+        // Home Elements
+        const totalStudyDisplayEl = document.getElementById('totalStudyDisplay');
+        const totalDecimalHoursEl = document.getElementById('totalDecimalHours');
+        const btnOpenStopwatch = document.getElementById('btnOpenStopwatch');
+        const btnOpenCountdown = document.getElementById('btnOpenCountdown');
+        const historyNormalHeaderEl = document.getElementById('historyNormalHeader');
+        const historySelectionHeaderEl = document.getElementById('historySelectionHeader');
+        const historyHoldHintEl = document.getElementById('historyHoldHint');
+        const btnCancelSelection = document.getElementById('btnCancelSelection');
+        const selectedCountLabelEl = document.getElementById('selectedCountLabel');
+        const btnSelectAllHistory = document.getElementById('btnSelectAllHistory');
+        const btnDeleteSelected = document.getElementById('btnDeleteSelected');
+        const historyListEl = document.getElementById('historyList');
+        const historyCountBadgeEl = document.getElementById('historyCountBadge');
+        const btnClearHistory = document.getElementById('btnClearHistory');
+
+        // Timer View Elements
+        const btnBackHome = document.getElementById('btnBackHome');
+        const activeModeBadgeEl = document.getElementById('activeModeBadge');
         const hoursEl = document.getElementById('hours');
         const minutesEl = document.getElementById('minutes');
         const secondsEl = document.getElementById('seconds');
         const timerDisplayEl = document.getElementById('timerDisplay');
         const btnStopAlarm = document.getElementById('btnStopAlarm');
 
-        const btnModeStopwatch = document.getElementById('btnModeStopwatch');
-        const btnModeCountdown = document.getElementById('btnModeCountdown');
         const countdownPresetsEl = document.getElementById('countdownPresets');
         const presetBtns = document.querySelectorAll('.preset-btn');
 
@@ -459,11 +644,334 @@
             window.visualViewport.addEventListener('scroll', syncViewportHeight);
         }
 
-        // --- Formatting & Rendering ---
+        // --- Formatting & Persistence Helpers ---
         function pad2(num) {
             return String(Math.floor(Math.max(0, num))).padStart(2, '0');
         }
 
+        function formatHumanDuration(ms) {
+            const totalSecs = Math.floor(Math.max(0, ms) / 1000);
+            const hrs = Math.floor(totalSecs / 3600);
+            const mins = Math.floor((totalSecs % 3600) / 60);
+            const secs = totalSecs % 60;
+            return `${pad2(hrs)}h ${pad2(mins)}m ${pad2(secs)}s`;
+        }
+
+        function formatSessionDate(timestamp) {
+            try {
+                const d = new Date(timestamp);
+                return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) +
+                    ' • ' +
+                    d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+            } catch (_) {
+                return '';
+            }
+        }
+
+        function loadStatsFromStorage() {
+            try {
+                const savedTotal = parseInt(localStorage.getItem(STORAGE_TOTAL_MS_KEY) || '0', 10);
+                totalStudyMs = Number.isFinite(savedTotal) && savedTotal > 0 ? savedTotal : 0;
+
+                const rawHistory = localStorage.getItem(STORAGE_HISTORY_KEY);
+                const parsed = rawHistory ? JSON.parse(rawHistory) : [];
+                studyHistory = Array.isArray(parsed)
+                    ? parsed.map((item, idx) => ({
+                        ...item,
+                        id: item && item.id != null ? String(item.id) : `${Date.now()}_${idx}`
+                    }))
+                    : [];
+            } catch (err) {
+                console.warn('Storage load error:', err);
+                totalStudyMs = 0;
+                studyHistory = [];
+            }
+        }
+
+        function saveStatsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_TOTAL_MS_KEY, String(Math.floor(totalStudyMs)));
+                localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(studyHistory.slice(0, 100)));
+            } catch (err) {
+                console.warn('Storage save error:', err);
+            }
+        }
+
+        /**
+         * Records studied milliseconds into Total Hours and History list.
+         */
+        function recordStudySession(durationMs, sessionMode, isCompleted = false) {
+            const cleanMs = Math.floor(durationMs);
+            const minThreshold = isCompleted ? 1000 : (sessionMode === 'stopwatch' ? 1000 : 5000);
+            if (cleanMs < minThreshold) return false;
+
+            totalStudyMs += cleanMs;
+            studyHistory.unshift({
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                mode: sessionMode,
+                durationMs: cleanMs,
+                timestamp: Date.now()
+            });
+
+            saveStatsToStorage();
+            renderHomeDashboard();
+            return true;
+        }
+
+        function updateSelectionHeaderUI() {
+            if (isSelectionMode) {
+                historyNormalHeaderEl.classList.add('hidden');
+                historySelectionHeaderEl.classList.remove('hidden');
+                historySelectionHeaderEl.classList.add('flex');
+
+                const count = selectedHistoryIds.size;
+                selectedCountLabelEl.textContent = `${count} Selected`;
+                const allSelected = studyHistory.length > 0 && count === studyHistory.length;
+                btnSelectAllHistory.textContent = allSelected ? 'Deselect All' : 'Select All';
+            } else {
+                historySelectionHeaderEl.classList.add('hidden');
+                historySelectionHeaderEl.classList.remove('flex');
+                historyNormalHeaderEl.classList.remove('hidden');
+            }
+        }
+
+        function enterSelectionMode(initialId) {
+            isSelectionMode = true;
+            selectedHistoryIds.clear();
+            if (initialId) {
+                selectedHistoryIds.add(String(initialId));
+            }
+            if (navigator.vibrate) {
+                try {
+                    navigator.vibrate(30);
+                } catch (_) {}
+            }
+            renderHomeDashboard();
+        }
+
+        function exitSelectionMode() {
+            isSelectionMode = false;
+            selectedHistoryIds.clear();
+            clearTimeout(longPressTimer);
+            longPressTimer = null;
+            renderHomeDashboard();
+        }
+
+        function toggleHistoryItemSelection(id) {
+            const strId = String(id);
+            if (selectedHistoryIds.has(strId)) {
+                selectedHistoryIds.delete(strId);
+                if (selectedHistoryIds.size === 0) {
+                    exitSelectionMode();
+                    return;
+                }
+            } else {
+                selectedHistoryIds.add(strId);
+            }
+            renderHomeDashboard();
+        }
+
+        function toggleSelectAllHistory() {
+            if (studyHistory.length === 0) return;
+            if (selectedHistoryIds.size === studyHistory.length) {
+                selectedHistoryIds.clear();
+            } else {
+                studyHistory.forEach(item => selectedHistoryIds.add(String(item.id)));
+            }
+            renderHomeDashboard();
+        }
+
+        function deleteSelectedHistoryItems() {
+            if (selectedHistoryIds.size === 0) return;
+            const deletedCount = selectedHistoryIds.size;
+            let removedDurationMs = 0;
+
+            studyHistory = studyHistory.filter(item => {
+                if (selectedHistoryIds.has(String(item.id))) {
+                    removedDurationMs += Math.max(0, Number(item.durationMs) || 0);
+                    return false;
+                }
+                return true;
+            });
+
+            totalStudyMs = Math.max(0, totalStudyMs - removedDurationMs);
+            saveStatsToStorage();
+            exitSelectionMode();
+            showToast(`Deleted ${deletedCount} ${deletedCount === 1 ? 'session' : 'sessions'}`);
+        }
+
+        function renderHomeDashboard() {
+            totalStudyDisplayEl.textContent = formatHumanDuration(totalStudyMs);
+            const decHours = (totalStudyMs / 3600000).toFixed(1);
+            totalDecimalHoursEl.textContent = `${decHours} hrs`;
+
+            historyCountBadgeEl.textContent = String(studyHistory.length);
+            const hasItems = studyHistory.length > 0;
+            btnClearHistory.classList.toggle('hidden', !hasItems);
+            historyHoldHintEl.classList.toggle('hidden', !hasItems);
+
+            if (!hasItems && isSelectionMode) {
+                isSelectionMode = false;
+                selectedHistoryIds.clear();
+            }
+
+            updateSelectionHeaderUI();
+
+            if (!hasItems) {
+                historyListEl.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center py-8 px-4">
+                        <div class="w-10 h-10 rounded-full bg-purple-950/60 border border-purple-800/40 flex items-center justify-center mb-2.5 text-purple-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-medium text-zinc-400">No study sessions yet</p>
+                        <p class="text-xs text-zinc-600 mt-1">Start Stopwatch or Countdown to track your study hours</p>
+                    </div>
+                `;
+                return;
+            }
+
+            historyListEl.innerHTML = studyHistory.map(item => {
+                const strId = String(item.id);
+                const isSelected = isSelectionMode && selectedHistoryIds.has(strId);
+                const isCountdown = item.mode === 'countdown';
+                const badgeLabel = isCountdown ? 'Countdown' : 'Stopwatch';
+                const badgeClasses = isCountdown
+                    ? 'bg-violet-950/90 text-violet-300 border-violet-700/50'
+                    : 'bg-purple-950/90 text-purple-300 border-purple-700/50';
+
+                const cardClasses = isSelected
+                    ? 'border-purple-500 bg-purple-950/35 shadow-md shadow-purple-950/30'
+                    : 'border-zinc-800/80 bg-zinc-900/75 hover:border-zinc-700/80';
+
+                const checkboxHtml = isSelectionMode
+                    ? `
+                        <div class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all ${
+                            isSelected
+                                ? 'bg-purple-600 border-purple-400 text-white'
+                                : 'bg-zinc-950/80 border-zinc-600 text-transparent'
+                        }">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                    `
+                    : '';
+
+                return `
+                    <div data-history-id="${strId}"
+                        class="history-item flex items-center justify-between gap-3 border rounded-xl px-3.5 py-2.5 cursor-pointer select-none transition-all ${cardClasses}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${checkboxHtml}
+                            <div class="flex flex-col min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeClasses}">
+                                        ${badgeLabel}
+                                    </span>
+                                </div>
+                                <span class="text-[11px] text-zinc-500 mt-1 truncate">
+                                    ${formatSessionDate(item.timestamp)}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="tabular-nums-strict text-sm sm:text-base font-bold text-white shrink-0">
+                            ${formatHumanDuration(item.durationMs)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleClearHistoryClick() {
+            if (!clearConfirmArmed) {
+                clearConfirmArmed = true;
+                btnClearHistory.textContent = 'Confirm Clear?';
+                btnClearHistory.className = 'text-xs font-semibold px-3 py-1.5 rounded-full bg-red-600/90 hover:bg-red-500 text-white border border-red-400/50 active:scale-95 transition-all';
+                clearTimeout(clearConfirmTimeout);
+                clearConfirmTimeout = setTimeout(() => {
+                    resetClearHistoryButton();
+                }, 3000);
+                return;
+            }
+
+            clearTimeout(clearConfirmTimeout);
+            studyHistory = [];
+            totalStudyMs = 0;
+            exitSelectionMode();
+            saveStatsToStorage();
+            renderHomeDashboard();
+            resetClearHistoryButton();
+            showToast('History & Total Hours cleared');
+        }
+
+        function resetClearHistoryButton() {
+            clearConfirmArmed = false;
+            btnClearHistory.textContent = 'Clear All';
+            btnClearHistory.className = 'text-xs font-medium px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/80 active:scale-95 transition-all';
+            btnClearHistory.classList.toggle('hidden', studyHistory.length === 0);
+        }
+
+        // --- View Navigation (Home <-> Timer) ---
+        function openTimerView(selectedMode) {
+            if (isSelectionMode) {
+                exitSelectionMode();
+            }
+            stopAlarm();
+            pauseTimer();
+            lastSpokenSecond = null;
+            unrecordedStudyMs = 0;
+            mode = selectedMode;
+            currentView = 'timer';
+
+            if (mode === 'stopwatch') {
+                elapsedMs = 0;
+                activeModeBadgeEl.textContent = 'Stopwatch';
+                renderTime(0);
+            } else {
+                countdownRemainingMs = countdownInitialMs;
+                activeModeBadgeEl.textContent = 'Countdown';
+                renderTime(countdownRemainingMs);
+            }
+
+            homeViewEl.classList.add('hidden');
+            timerViewEl.classList.remove('hidden');
+            timerViewEl.classList.add('flex');
+
+            updatePresetHighlights();
+            updateControlsUI();
+            showUI();
+        }
+
+        function goBackHome() {
+            stopAlarm();
+            pauseTimer();
+
+            // Save any active/paused studied time before leaving timer screen
+            if (unrecordedStudyMs > 0) {
+                const saved = recordStudySession(unrecordedStudyMs, mode, false);
+                if (saved) {
+                    showToast(`Saved ${formatHumanDuration(unrecordedStudyMs)}`);
+                }
+                unrecordedStudyMs = 0;
+            }
+
+            elapsedMs = 0;
+            countdownRemainingMs = countdownInitialMs;
+            lastSpokenSecond = null;
+            currentView = 'home';
+
+            bodyEl.classList.remove('ui-hidden');
+            clearTimeout(hideUiTimeout);
+
+            timerViewEl.classList.add('hidden');
+            timerViewEl.classList.remove('flex');
+            homeViewEl.classList.remove('hidden');
+            document.title = 'Study Timer';
+            renderHomeDashboard();
+        }
+
+        // --- Formatting & Rendering ---
         function renderTime(ms) {
             const totalSeconds = Math.floor(Math.max(0, ms) / 1000);
             const hrs = Math.floor(totalSeconds / 3600);
@@ -474,7 +982,7 @@
             minutesEl.textContent = pad2(mins);
             secondsEl.textContent = pad2(secs);
 
-            if (isRunning) {
+            if (isRunning && currentView === 'timer') {
                 document.title = `${pad2(hrs)}:${pad2(mins)}:${pad2(secs)} - Study Timer`;
             } else {
                 document.title = 'Study Timer';
@@ -694,13 +1202,25 @@
             bodyEl.classList.remove('ui-hidden');
             clearTimeout(hideUiTimeout);
 
-            if (isRunning && !isAlarmRinging && customTimeModal.classList.contains('hidden')) {
+            if (currentView === 'timer' && isRunning && !isAlarmRinging && customTimeModal.classList.contains('hidden')) {
                 hideUiTimeout = setTimeout(() => {
-                    if (isRunning && !isAlarmRinging && customTimeModal.classList.contains('hidden')) {
+                    if (currentView === 'timer' && isRunning && !isAlarmRinging && customTimeModal.classList.contains('hidden')) {
                         bodyEl.classList.add('ui-hidden');
                     }
                 }, AUTO_HIDE_DELAY_MS);
             }
+        }
+
+        function updatePresetHighlights() {
+            const activeSecs = Math.floor(countdownInitialMs / 1000);
+            presetBtns.forEach(btn => {
+                const secs = parseInt(btn.getAttribute('data-seconds'), 10);
+                if (secs === activeSecs) {
+                    btn.className = 'preset-btn shrink-0 min-h-[44px] min-w-[48px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-purple-600 text-white border border-purple-400/60 shadow-md shadow-purple-600/30 active:scale-95 transition-all';
+                } else {
+                    btn.className = 'preset-btn shrink-0 min-h-[44px] min-w-[48px] px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-purple-950/75 hover:bg-purple-900/85 active:scale-95 text-purple-100 border border-purple-700/50 transition-all';
+                }
+            });
         }
 
         function updateControlsUI() {
@@ -732,9 +1252,13 @@
 
             if (mode === 'stopwatch') {
                 elapsedMs += delta;
+                unrecordedStudyMs += delta;
                 renderTime(elapsedMs);
             } else {
+                const consumed = Math.min(delta, countdownRemainingMs);
                 countdownRemainingMs -= delta;
+                unrecordedStudyMs += consumed;
+
                 if (countdownRemainingMs <= 0) {
                     countdownRemainingMs = 0;
                     renderTime(0);
@@ -754,6 +1278,9 @@
 
         function handleCountdownFinished() {
             pauseTimer();
+            const completedDuration = unrecordedStudyMs > 0 ? unrecordedStudyMs : countdownInitialMs;
+            recordStudySession(completedDuration, 'countdown', true);
+            unrecordedStudyMs = 0;
             showToast('Study session complete!');
             startAlarm();
         }
@@ -769,6 +1296,7 @@
                     return;
                 }
                 countdownRemainingMs = countdownInitialMs;
+                unrecordedStudyMs = 0;
             }
 
             lastSpokenSecond = null;
@@ -804,6 +1332,16 @@
             stopAlarm();
             pauseTimer();
             lastSpokenSecond = null;
+
+            // Record any unrecorded study time before resetting
+            if (unrecordedStudyMs > 0) {
+                const saved = recordStudySession(unrecordedStudyMs, mode, false);
+                if (saved) {
+                    showToast(`Saved ${formatHumanDuration(unrecordedStudyMs)}`);
+                }
+                unrecordedStudyMs = 0;
+            }
+
             if (mode === 'stopwatch') {
                 elapsedMs = 0;
                 renderTime(0);
@@ -811,25 +1349,6 @@
                 countdownRemainingMs = countdownInitialMs;
                 renderTime(countdownRemainingMs);
             }
-        }
-
-        function setMode(newMode) {
-            if (mode === newMode) return;
-            stopAlarm();
-            pauseTimer();
-            lastSpokenSecond = null;
-            mode = newMode;
-
-            if (mode === 'stopwatch') {
-                btnModeStopwatch.className = 'mode-btn min-h-[44px] px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 bg-zinc-800 text-white shadow-sm active:scale-95';
-                btnModeCountdown.className = 'mode-btn min-h-[44px] px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 text-zinc-400 hover:text-zinc-200 active:scale-95';
-                renderTime(elapsedMs);
-            } else {
-                btnModeCountdown.className = 'mode-btn min-h-[44px] px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 bg-zinc-800 text-white shadow-sm active:scale-95';
-                btnModeStopwatch.className = 'mode-btn min-h-[44px] px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 text-zinc-400 hover:text-zinc-200 active:scale-95';
-                renderTime(countdownRemainingMs);
-            }
-            updateControlsUI();
         }
 
         // --- Custom Time Modal Logic ---
@@ -862,9 +1381,14 @@
 
             stopAlarm();
             pauseTimer();
+            if (unrecordedStudyMs > 0) {
+                recordStudySession(unrecordedStudyMs, mode, false);
+                unrecordedStudyMs = 0;
+            }
             lastSpokenSecond = null;
             countdownInitialMs = totalMs;
             countdownRemainingMs = totalMs;
+            updatePresetHighlights();
             renderTime(countdownRemainingMs);
             closeCustomTimeModal();
         }
@@ -907,8 +1431,93 @@
         document.addEventListener('webkitfullscreenchange', updateFullscreenIcons);
 
         // --- Event Listeners ---
-        btnModeStopwatch.addEventListener('click', () => setMode('stopwatch'));
-        btnModeCountdown.addEventListener('click', () => setMode('countdown'));
+        btnOpenStopwatch.addEventListener('click', () => openTimerView('stopwatch'));
+        btnOpenCountdown.addEventListener('click', () => openTimerView('countdown'));
+        btnClearHistory.addEventListener('click', handleClearHistoryClick);
+        btnCancelSelection.addEventListener('click', exitSelectionMode);
+        btnSelectAllHistory.addEventListener('click', toggleSelectAllHistory);
+        btnDeleteSelected.addEventListener('click', deleteSelectedHistoryItems);
+        btnBackHome.addEventListener('click', goBackHome);
+
+        // Long-Press & Tap Selection Delegation on History List
+        function startLongPress(id, clientX, clientY) {
+            clearTimeout(longPressTimer);
+            longPressTriggered = false;
+            longPressStartX = clientX;
+            longPressStartY = clientY;
+
+            longPressTimer = setTimeout(() => {
+                longPressTriggered = true;
+                if (!isSelectionMode) {
+                    enterSelectionMode(id);
+                } else {
+                    toggleHistoryItemSelection(id);
+                }
+            }, LONG_PRESS_DURATION_MS);
+        }
+
+        function cancelLongPress() {
+            clearTimeout(longPressTimer);
+            longPressTimer = null;
+        }
+
+        historyListEl.addEventListener('touchstart', (e) => {
+            const card = e.target.closest('.history-item');
+            if (!card || e.touches.length !== 1) return;
+            const touch = e.touches[0];
+            startLongPress(card.getAttribute('data-history-id'), touch.clientX, touch.clientY);
+        }, { passive: true });
+
+        historyListEl.addEventListener('touchmove', (e) => {
+            if (!longPressTimer || e.touches.length !== 1) return;
+            const touch = e.touches[0];
+            const dx = Math.abs(touch.clientX - longPressStartX);
+            const dy = Math.abs(touch.clientY - longPressStartY);
+            if (dx > LONG_PRESS_MOVE_THRESHOLD_PX || dy > LONG_PRESS_MOVE_THRESHOLD_PX) {
+                cancelLongPress();
+            }
+        }, { passive: true });
+
+        historyListEl.addEventListener('touchend', cancelLongPress, { passive: true });
+        historyListEl.addEventListener('touchcancel', cancelLongPress, { passive: true });
+
+        historyListEl.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            const card = e.target.closest('.history-item');
+            if (!card) return;
+            startLongPress(card.getAttribute('data-history-id'), e.clientX, e.clientY);
+        });
+
+        historyListEl.addEventListener('mousemove', (e) => {
+            if (!longPressTimer) return;
+            const dx = Math.abs(e.clientX - longPressStartX);
+            const dy = Math.abs(e.clientY - longPressStartY);
+            if (dx > LONG_PRESS_MOVE_THRESHOLD_PX || dy > LONG_PRESS_MOVE_THRESHOLD_PX) {
+                cancelLongPress();
+            }
+        });
+
+        historyListEl.addEventListener('mouseup', cancelLongPress);
+        historyListEl.addEventListener('mouseleave', cancelLongPress);
+
+        historyListEl.addEventListener('contextmenu', (e) => {
+            if (e.target.closest('.history-item')) {
+                e.preventDefault();
+            }
+        });
+
+        historyListEl.addEventListener('click', (e) => {
+            const card = e.target.closest('.history-item');
+            if (!card) return;
+            if (longPressTriggered) {
+                longPressTriggered = false;
+                return;
+            }
+            if (isSelectionMode) {
+                toggleHistoryItemSelection(card.getAttribute('data-history-id'));
+            }
+        });
+
         btnStartPause.addEventListener('click', toggleStartPause);
         btnReset.addEventListener('click', resetTimer);
         btnSound.addEventListener('click', toggleSound);
@@ -926,9 +1535,14 @@
                 const secs = parseInt(btn.getAttribute('data-seconds'), 10);
                 stopAlarm();
                 pauseTimer();
+                if (unrecordedStudyMs > 0) {
+                    recordStudySession(unrecordedStudyMs, mode, false);
+                    unrecordedStudyMs = 0;
+                }
                 lastSpokenSecond = null;
                 countdownInitialMs = secs * 1000;
                 countdownRemainingMs = countdownInitialMs;
+                updatePresetHighlights();
                 renderTime(countdownRemainingMs);
             });
         });
@@ -954,6 +1568,14 @@
                 return;
             }
 
+            if (currentView === 'home' && isSelectionMode && e.key === 'Escape') {
+                e.preventDefault();
+                exitSelectionMode();
+                return;
+            }
+
+            if (currentView !== 'timer') return;
+
             showUI();
 
             if (isAlarmRinging && (e.code === 'Space' || e.key === 'Escape')) {
@@ -977,7 +1599,10 @@
         // Safe initialization on DOM ready
         function initApp() {
             syncViewportHeight();
+            loadStatsFromStorage();
+            renderHomeDashboard();
             renderTime(0);
+            updatePresetHighlights();
             updateControlsUI();
         }
 
